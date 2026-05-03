@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>My Gallery</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #111;
+      color: #fff;
+      margin: 0;
+      padding: 20px;
+      max-width: 800px;
+      margin: 0 auto;
+    }
+    h1 {
+      text-align: center;
+      color: #4CAF50;
+    }
+    #uploadBtn {
+      background: #4CAF50;
+      color: white;
+      padding: 15px 20px;
+      border: none;
+      border-radius: 8px;
+      width: 100%;
+      font-size: 16px;
+      margin-bottom: 20px;
+      cursor: pointer;
+    }
+    #fileInput {
+      display: none;
+    }
+    #gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 10px;
+    }
+    .item {
+      position: relative;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #222;
+    }
+    .item img, .item video {
+      width: 100%;
+      height: 150px;
+      object-fit: cover;
+      display: block;
+    }
+    .deleteBtn {
+      position: absolute;
+      top: 5px;
+      right: 5px;
+      background: rgba(255,68,68,0.9);
+      color: white;
+      border: none;
+      border-radius: 50%;
+      width: 25px;
+      height: 25px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    .empty {
+      text-align: center;
+      color: #666;
+      margin-top: 60px;
+      grid-column: 1 / -1;
+    }
+  </style>
+</head>
+<body>
+  <h1>My Gallery 📸</h1>
+  <input type="file" id="fileInput" accept="image/*,video/*" multiple>
+  <button id="uploadBtn" onclick="document.getElementById('fileInput').click()">
+    + Upload Pics/Videos
+  </button>
+  <div id="gallery">
+    <div class="empty">No uploads yet. Tap above to add some!</div>
+  </div>
+
+<script>
+const fileInput = document.getElementById('fileInput');
+const gallery = document.getElementById('gallery');
+
+// Load saved items on start
+window.onload = loadGallery;
+
+fileInput.onchange = function(e) {
+  const files = Array.from(e.target.files);
+  files.forEach(file => {
+    const reader = new FileReader();
+    reader.onload = function(event) {
+      saveItem({
+        id: Date.now() + Math.random(),
+        type: file.type.startsWith('video') ? 'video' : 'image',
+        data: event.target.result,
+        name: file.name
+      });
+    };
+    reader.readAsDataURL(file);
+  });
+  fileInput.value = ''; // reset so you can upload same file twice
+};
+
+function saveItem(item) {
+  let items = JSON.parse(localStorage.getItem('gallery') || '[]');
+  items.unshift(item); // newest first
+  localStorage.setItem('gallery', JSON.stringify(items));
+  loadGallery();
+}
+
+function loadGallery() {
+  const items = JSON.parse(localStorage.getItem('gallery') || '[]');
+  gallery.innerHTML = '';
+  
+  if(items.length === 0) {
+    gallery.innerHTML = '<div class="empty">No uploads yet. Tap above to add some!</div>';
+    return;
+  }
+  
+  items.forEach(item => {
+    const div = document.createElement('div');
+    div.className = 'item';
+    
+    if(item.type === 'video') {
+      div.innerHTML = `
+        <video src="${item.data}" controls></video>
+        <button class="deleteBtn" onclick="deleteItem('${item.id}')">×</button>
+      `;
+    } else {
+      div.innerHTML = `
+        <img src="${item.data}" alt="${item.name}">
+        <button class="deleteBtn" onclick="deleteItem('${item.id}')">×</button>
+      `;
+    }
+    gallery.appendChild(div);
+  });
+}
+
+function deleteItem(id) {
+  if(!confirm('Delete this file?')) return;
+  let items = JSON.parse(localStorage.getItem('gallery') || '[]');
+  items = items.filter(item => item.id != id);
+  localStorage.setItem('gallery', JSON.stringify(items));
+  loadGallery();
+}
+</script>
+</body>
+</html>
